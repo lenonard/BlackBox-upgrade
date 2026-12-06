@@ -53,3 +53,9 @@ target_link_libraries( # Specifies the target library.
         ${log-lib}
         z
         )
+
+# Prepare ELF LOAD segment alignment for Android 15+ 16 KiB ARM64 devices.
+# APK zip alignment, dependency binaries and runtime page handling still need verification.
+if (ANDROID_ABI STREQUAL "arm64-v8a" OR CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+    set_property(TARGET blackbox APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-z,max-page-size=16384")
+endif()
