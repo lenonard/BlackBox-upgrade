@@ -50,3 +50,8 @@ find_library(log-lib log)
 target_link_libraries(pine ${log-lib})
 
 ENABLE_LANGUAGE(ASM)
+
+# Align ARM64 ELF segments; this alone does not establish 16 KiB runtime compatibility.
+if (ANDROID_ABI STREQUAL "arm64-v8a" OR CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+    set_property(TARGET pine APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-z,max-page-size=16384")
+endif()
