@@ -1,136 +1,200 @@
-![xx](assets/banner.png)
-### [English Version](README_EN.md)
+![BlackBox](assets/banner.png)
 
-# 虚拟引擎 · BlackBox
-> The only people who have anything to fear from free software are those whose products are worth even less. 
+# BlackBox-upgrade — Engine ảo hóa ứng dụng Android
+
+[English (tài liệu gốc)](README_EN.md) · [BlackBox gốc](https://github.com/FBlackBox/BlackBox) · [Giấy phép](LICENSE)
+
+![Android](https://img.shields.io/badge/platform-Android-green.svg)
+![Phiên bản nền](https://img.shields.io/badge/base-2.1.0-blue.svg)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
+
+> The only people who have anything to fear from free software are those whose products are worth even less.
 >
-> <p align="right">——David Emery</p>
+> — David Emery
 
-![](https://img.shields.io/badge/language-java-brightgreen.svg)
+## Giới thiệu
 
-黑盒BlackBox，是一款虚拟引擎，可以在Android上克隆、运行虚拟应用，拥有免安装运行能力。黑盒可以掌控被运行的虚拟应用，做任何想做的事情。
+BlackBox là engine ảo hóa ứng dụng dành cho Android, cho phép cài đặt APK vào môi trường ảo, khởi chạy và nhân bản ứng dụng mà không cần cài từng APK vào hệ điều hành theo cơ chế thông thường. Engine quản lý các ứng dụng và người dùng ảo thông qua lớp API của BlackBox.
 
-## 支持
-暂不考虑4x，目前已兼容 5.0 ～ 12.0并跟进后续新系统。
+BlackBox-upgrade được xây dựng trên mã nguồn BlackBox 2.1.0 nhằm bảo tồn, kiểm tra và tiếp tục phát triển dự án. Ưu tiên hiện tại là khôi phục khả năng biên dịch, đánh giá độ ổn định, kiểm tra các phụ thuộc và khả năng tương thích Android trước khi mở rộng tính năng.
 
-如果条件允许，降级targetSdkVersion到28或以下可以获得更好的兼容性。
+## Khả năng hỗ trợ
 
-***稳定性未经大量测试，仅供学习交流，请勿用于其他用途***
+Theo tài liệu của dự án gốc, BlackBox hỗ trợ Android 5.0–12.0 và không hỗ trợ Android 4.x. Đây là phạm vi tương thích được công bố trước đây, chưa được kiểm chứng lại trên kho mã nguồn này.
 
-## 编译版本下载
-稳定版与测试版下载
-- 稳定版 由管理员手动发布经过验证稳定后的版本。[下载地址](https://github.com/FBlackBox/BlackBox/releases)
-- 测试版 由机器自动编译最新的代码的版本，可体验最新体验也有可能存在问题。 [下载地址](https://github.com/AutoBlackBox/BlackBox/tags)
+Tài liệu gốc đề cập việc đặt `targetSdkVersion` ở mức 28 hoặc thấp hơn có thể cải thiện khả năng tương thích trong một số môi trường thử nghiệm. Cấu hình Gradle hiện tại đặt giá trị này là 30. Không nên tự động hạ phiên bản SDK mục tiêu nếu chưa đánh giá tác động về bảo mật và tương thích.
 
-## 架构说明
-本项目区分32位与64位，目前是2个不同的app，如在Demo已安装列表内无法找到需要开启的app说明不支持，请编译其他的架构。
+> **Lưu ý:** Độ ổn định chưa được kiểm thử rộng rãi. Chỉ sử dụng với ứng dụng và dữ liệu mà bạn có quyền thử nghiệm. Môi trường ảo hóa ứng dụng không mặc nhiên là ranh giới bảo mật độc lập.
 
-## 如何使用
-### Step 1.初始化，在Application中加入以下代码初始化
+## Phiên bản phát hành
+
+- [Các bản phát hành của BlackBox gốc](https://github.com/FBlackBox/BlackBox/releases).
+- [Các bản build thử nghiệm lịch sử của AutoBlackBox](https://github.com/AutoBlackBox/BlackBox/tags).
+- [Các bản phát hành của BlackBox-upgrade](https://github.com/lenonard/BlackBox-upgrade/releases).
+
+Hai liên kết đầu là nguồn tham khảo lịch sử, không phải bản phát hành đã được xác minh của BlackBox-upgrade.
+
+## Kiến trúc và cấu trúc dự án
+
+Ứng dụng demo gốc có các biến thể riêng cho ARM 32-bit và ARM 64-bit, bao gồm bản thường và bản Beta. Nếu ứng dụng cần chạy không xuất hiện trong danh sách, hãy kiểm tra kiến trúc ABI và sử dụng bản demo tương ứng.
+
+| Thành phần | Vai trò |
+| --- | --- |
+| `app/` | Giao diện và các thao tác của người dùng trên Android |
+| `Bcore/` | Engine ảo hóa cốt lõi và điều phối ứng dụng |
+| `Bcore/black-fake/` | Module hỗ trợ lớp ảo hóa |
+| `Bcore/black-hook/` | Module hook |
+| `Bcore/pine-core/`, `Bcore/pine-xposed/`, `Bcore/pine-xposed-res/` | Các module tích hợp Pine và Xposed |
+| `android-mirror/` | Lớp truy cập các thành phần Android Framework |
+| `assets/` | Hình ảnh và tài nguyên tài liệu |
+| `gradle/` | Gradle Wrapper |
+
+Cấu hình hiện tại của Bcore khai báo ABI `armeabi-v7a`, `arm64-v8a` và `x86`; các biến thể demo chỉ khai báo ARM. Việc khai báo ABI không đồng nghĩa với việc đã xác minh khả năng chạy trên kiến trúc đó.
+
+## Biên dịch
+
+Cấu hình build hiện tại sử dụng Gradle Wrapper 6.5, Android Gradle Plugin 4.0.1 và Kotlin 1.4.31. Dự án có mã native và sử dụng NDK/CMake, vì vậy cần chuẩn bị Android SDK, JDK và các công cụ native tương thích với toolchain cũ.
+
+```bash
+git clone https://github.com/lenonard/BlackBox-upgrade.git
+cd BlackBox-upgrade
+```
+
+Mở dự án bằng Android Studio với môi trường tương thích, hoặc thử Gradle Wrapper:
+
+```bash
+./gradlew :app:assembleBlackBox32Debug
+./gradlew :app:assembleBlackBox64Debug
+```
+
+Trên Windows, sử dụng `gradlew.bat` thay cho `./gradlew`.
+
+Các lệnh trên tương ứng với cấu hình biến thể hiện tại; khả năng build thành công chưa được xác nhận. Một số kho và thư viện phụ thuộc cũ có thể cần khôi phục hoặc thay thế.
+
+## Hướng dẫn sử dụng API
+
+### Bước 1: Khởi tạo BlackBox
+
+Thêm đoạn mã sau vào lớp `Application` của ứng dụng host:
 
 ```java
-    @Override
-    protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
-        try {
-            BlackBoxCore.get().doAttachBaseContext(base, new ClientConfiguration() {
-                @Override
-                public String getHostPackageName() {
-                    return base.getPackageName();
-                }
-            });
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+@Override
+protected void attachBaseContext(Context base) {
+    super.attachBaseContext(base);
+    try {
+        BlackBoxCore.get().doAttachBaseContext(base, new ClientConfiguration() {
+            @Override
+            public String getHostPackageName() {
+                return base.getPackageName();
+            }
+        });
+    } catch (Exception e) {
+        e.printStackTrace();
     }
+}
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        BlackBoxCore.get().doCreate();
-    }
+@Override
+public void onCreate() {
+    super.onCreate();
+    BlackBoxCore.get().doCreate();
+}
 ```
 
-### Step 2.安装应用至黑盒内
+### Bước 2: Cài ứng dụng vào BlackBox
+
 ```java
-    // 已安装的应用可以提供包名
-    BlackBoxCore.get().installPackageAsUser("com.tencent.mm", userId);
-    
-    // 未安装的应用可以提供路径
-    BlackBoxCore.get().installPackageAsUser(new File("/sdcard/com.tencent.mm.apk"), userId);
+// Với ứng dụng đã được cài trên thiết bị, cung cấp tên package.
+BlackBoxCore.get().installPackageAsUser("com.tencent.mm", userId);
+
+// Với tệp APK chưa được cài, cung cấp đường dẫn tệp.
+BlackBoxCore.get().installPackageAsUser(
+    new File("/sdcard/com.tencent.mm.apk"), userId
+);
 ```
 
-### Step 2.运行黑盒内的应用
+`userId` là ID người dùng ảo tương ứng trong BlackBox. Cần bảo đảm tệp APK có thể được ứng dụng host truy cập.
+
+### Bước 3: Khởi chạy ứng dụng
+
 ```java
-   BlackBoxCore.get().launchApk("com.tencent.mm", userId);
+BlackBoxCore.get().launchApk("com.tencent.mm", userId);
 ```
 
-### 多开应用操作
-<img src="assets/multiw.gif" width="50%">
+### Nhân bản ứng dụng
 
-### 相关API
-#### 获取黑盒内已安装的应用
+<img src="assets/multiw.gif" width="50%" alt="Minh họa nhân bản ứng dụng trong BlackBox">
+
+### Lấy danh sách ứng dụng đã cài trong BlackBox
+
 ```java
-   // flgas与常规获取已安装应用保持一致即可
-   BlackBoxCore.get().getInstalledApplications(flags, userId);
-   
-   BlackBoxCore.get().getInstalledPackages(flags, userId);
+// flags sử dụng theo quy ước API Android tương ứng.
+BlackBoxCore.get().getInstalledApplications(flags, userId);
+BlackBoxCore.get().getInstalledPackages(flags, userId);
 ```
 
-#### 获取黑盒内的User信息
+### Lấy thông tin người dùng ảo
+
 ```java
-   List<BUserInfo> users = BlackBoxCore.get().getUsers();
+List<BUserInfo> users = BlackBoxCore.get().getUsers();
 ```
-更多其他操作看BlackBoxCore函数名大概就知道了。
 
+Tham khảo lớp `BlackBoxCore` trong mã nguồn để tìm hiểu thêm các API. Các ví dụ được giữ lại từ tài liệu dự án gốc và cần kiểm tra thực tế trên môi trường build hiện tại.
 
-#### Xposed相关
-- 已支持使用XP模块
-- Xposed已粗略过检测，[Xposed Checker](https://www.coolapk.com/apk/190247)、[XposedDetector](https://github.com/vvb2060/XposedDetector) 均无法检测
+### Xposed
 
+Mã nguồn gốc tích hợp hỗ trợ module Xposed thông qua các thành phần Pine. Khả năng tương thích và độ ổn định của tính năng này cần được kiểm thử lại.
 
-## 如何参与开发？
-### 应用分2个模块
-- app模块，用户操作与UI模块
-- Bcore模块，此模块为BlackBox的核心模块，负责完成整个黑盒的调度。
+## Kế hoạch bảo trì và phát triển
 
-如需要参与开发请直接pr就可以了，相关教程请Google或者看 [如何在 GitHub 提交第一个 pull request](https://chinese.freecodecamp.org/news/how-to-make-your-first-pull-request-on-github/)
-### PR须知
-1. 中英文说明都可以，但是一定要详细说明问题
-2. 请遵从原项目的代码风格、设计模式，请勿个性化。
-3. PR不分大小，有问题随时欢迎提交。
+- [ ] Kiểm tra toàn bộ cấu trúc và tính đầy đủ của mã nguồn.
+- [ ] Khôi phục khả năng phân giải các thư viện phụ thuộc.
+- [ ] Xác định phiên bản JDK, SDK, NDK và CMake phù hợp.
+- [ ] Biên dịch thành công các bản APK demo 32-bit và 64-bit.
+- [ ] Kiểm thử khởi tạo, cài đặt, khởi chạy và nhân bản ứng dụng.
+- [ ] Đánh giá lỗi runtime, độ ổn định, hiệu năng và khả năng tương thích Android.
+- [ ] Rà soát giấy phép và nguồn gốc các thành phần bên thứ ba.
+- [ ] Bổ sung kiểm thử và tự động hóa build khi môi trường đã ổn định.
 
-## 计划
- - 更多的Service API 虚拟化（目前许多是使用系统API，只有少数已实现）
- - 提供更多接口给开发者（虚拟定位、应用注入等）
+Các mục trên là kế hoạch, không phải tính năng đã hoàn thành.
 
-## 赞助
-本项目为免费开源项目，日常维护耗费大量精力。如想加快进度或请作者喝杯咖啡。
+## Đóng góp
 
-- BTC: 3FCo9QtaSbGMhmZYzvL4XUoJUUxZeSdha4
-- USDT（TRC20）: TDzBj9eV1Cdmmj9xd5Y1YLsQqC8zVgi7yd
+Mọi đóng góp thông qua Pull Request đều được hoan nghênh.
 
-## 感谢
+- Mô tả rõ vấn đề, nguyên nhân và nội dung thay đổi.
+- Tuân thủ phong cách mã nguồn và kiến trúc hiện tại.
+- Với sửa lỗi, cung cấp thông tin môi trường và bước tái hiện nếu có.
+- Không đưa khóa API, thông tin xác thực hoặc dữ liệu cá nhân vào kho mã nguồn.
+
+## Ghi nhận
+
+Dự án kế thừa công sức của các tác giả BlackBox và các dự án được ghi nhận trong tài liệu gốc:
+
+- [FBlackBox/BlackBox](https://github.com/FBlackBox/BlackBox)
 - [VirtualApp](https://github.com/asLody/VirtualApp)
 - [VirtualAPK](https://github.com/didi/VirtualAPK)
 - [BlackReflection](https://github.com/CodingGay/BlackReflection)
 - [FreeReflection](https://github.com/tiann/FreeReflection)
 - [Pine](https://github.com/canyie/pine)
 
-### License
+Thông tin tài trợ lịch sử của tác giả gốc được giữ trong [README_EN.md](README_EN.md).
 
-> ```
-> Copyright 2022 BlackBox
->
-> Licensed under the Apache License, Version 2.0 (the "License");
-> you may not use this file except in compliance with the License.
-> You may obtain a copy of the License at
->
->    http://www.apache.org/licenses/LICENSE-2.0
->
-> Unless required by applicable law or agreed to in writing, software
-> distributed under the License is distributed on an "AS IS" BASIS,
-> WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-> See the License for the specific language governing permissions and
-> limitations under the License.
-> ```
+## Giấy phép
+
+Kho mã nguồn hiện có tệp [LICENSE](LICENSE) theo Apache License 2.0. Thông báo bản quyền của dự án gốc được giữ nguyên bên dưới. Giấy phép và nguồn gốc của từng thành phần bên thứ ba cần được rà soát riêng trước khi phân phối lại.
+
+```
+Copyright 2022 BlackBox
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
