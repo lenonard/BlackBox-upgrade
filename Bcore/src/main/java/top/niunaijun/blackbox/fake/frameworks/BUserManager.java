@@ -46,6 +46,26 @@ public class BUserManager extends BlackManager<IBUserManagerService> {
         }
     }
 
+    public String[] getTestIdentity(int userId) {
+        IBUserManagerService service = getService();
+        if (service == null) return null;
+        try {
+            return service.getTestIdentity(userId);
+        } catch (RemoteException e) {
+            return null;
+        }
+    }
+
+    public boolean setTestIdentity(int userId, String pkg, String imei, String serial) {
+        IBUserManagerService service = getService();
+        if (service == null) return false;
+        try {
+            return service.setTestIdentity(userId, pkg, imei, serial);
+        } catch (RemoteException e) {
+            return false;
+        }
+    }
+
     public List<BUserInfo> getUsers() {
         try {
             return getService().getUsers();
