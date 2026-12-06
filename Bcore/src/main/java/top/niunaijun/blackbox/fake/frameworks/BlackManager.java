@@ -18,22 +18,36 @@ public abstract class BlackManager<Service extends IInterface> {
 
     protected abstract String getServiceName();
 
-    public Service getService() {
+    public synchronized Service getService() {
         if (mService != null && mService.asBinder().pingBinder() && mService.asBinder().isBinderAlive()) {
             return mService;
         }
         try {
-            mService = Reflector.on(getTClass().getName() + "$Stub").method("asInterface", IBinder.class)
-                    .call(BlackBoxCore.get().getService(getServiceName()));
-            mService.asBinder().linkToDeath(new IBinder.DeathRecipient() {
-                @Override
-                public void binderDied() {
-                    mService.asBinder().unlinkToDeath(this, 0);
-                    mService = null;
+            IBinder binder = BlackBoxCore.get().getService(getServiceName());
+            if (binder == null || !binder.isBinderAlive()) {
+                mService = null;
+                return null;
+            }
+            final Service service = Reflector.on(getTClass().getName() + "$Stub")
+                    .method("asInterface", IBinder.class).call(binder);
+            if (service == null) {
+                mService = null;
+                return null;
+            }
+            final IBinder serviceBinder = service.asBinder();
+            if (serviceBinder == null) {
+                mService = null;
+                return null;
+            }
+            serviceBinder.linkToDeath(() -> {
+                synchronized (BlackManager.this) {
+                    if (mService == service) mService = null;
                 }
             }, 0);
-            return getService();
+            mService = serviceBinder.isBinderAlive() ? service : null;
+            return mService;
         } catch (Throwable e) {
+            mService = null;
             e.printStackTrace();
             return null;
         }
