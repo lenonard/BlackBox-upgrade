@@ -24,6 +24,7 @@ allprojects {
                 includeGroup 'com.github.nukc.stateview'
                 includeGroup 'com.roger.catloadinglibrary'
                 includeGroup 'com.imuxuan'
+                includeModule 'me.weishu', 'free_reflection'
             }
         }
         maven {
