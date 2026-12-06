@@ -22,6 +22,7 @@
         <activity android:name=".view.gms.GmsManagerActivity" />
         <activity
             android:name=".view.main.WelcomeActivity"
+            android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/WelcomeTheme">
             <intent-filter>
@@ -37,7 +38,7 @@
             android:name=".view.main.ShortcutActivity"
             android:excludeFromRecents="true"
             android:exported="true" />
-        <activity android:name=".view.main.MainActivity">
+        <activity android:name=".view.main.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
