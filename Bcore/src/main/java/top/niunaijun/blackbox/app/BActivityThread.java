@@ -289,11 +289,27 @@ public class BActivityThread extends IBActivityThread.Stub {
     public void bindApplication(final String packageName, final String processName) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final ConditionVariable conditionVariable = new ConditionVariable();
-            BlackBoxCore.get().getHandler().post(() -> {
-                handleBindApplication(packageName, processName);
-                conditionVariable.open();
+            final java.util.concurrent.atomic.AtomicReference<Throwable> failure =
+                    new java.util.concurrent.atomic.AtomicReference<>();
+            boolean posted = BlackBoxCore.get().getHandler().post(() -> {
+                try {
+                    handleBindApplication(packageName, processName);
+                } catch (Throwable t) {
+                    failure.set(t);
+                } finally {
+                    conditionVariable.open();
+                }
             });
-            conditionVariable.block();
+            if (!posted) throw new IllegalStateException("Main thread is unavailable");
+            if (!conditionVariable.block(30000L)) {
+                throw new IllegalStateException("Timed out waiting for application binding");
+            }
+            Throwable error = failure.get();
+            if (error != null) {
+                if (error instanceof Error) throw (Error) error;
+                if (error instanceof RuntimeException) throw (RuntimeException) error;
+                throw new IllegalStateException("Application binding failed", error);
+            }
         } else {
             handleBindApplication(packageName, processName);
         }
@@ -308,6 +324,9 @@ public class BActivityThread extends IBActivityThread.Stub {
         }
 
         PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, BActivityThread.getUserId());
+        if (packageInfo == null || packageInfo.applicationInfo == null) {
+            throw new IllegalStateException("Missing package info for " + packageName);
+        }
         ApplicationInfo applicationInfo = packageInfo.applicationInfo;
         if (packageInfo.providers == null) {
             packageInfo.providers = new ProviderInfo[]{};
@@ -317,7 +336,9 @@ public class BActivityThread extends IBActivityThread.Stub {
         Object boundApplication = BRActivityThread.get(BlackBoxCore.mainThread()).mBoundApplication();
 
         Context packageContext = createPackageContext(applicationInfo);
+        if (packageContext == null) throw new IllegalStateException("Cannot create package context: " + packageName);
         Object loadedApk = BRContextImpl.get(packageContext).mPackageInfo();
+        if (loadedApk == null) throw new IllegalStateException("Missing LoadedApk: " + packageName);
         BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);
         // fix applicationInfo
         BRLoadedApk.get(loadedApk)._set_mApplicationInfo(applicationInfo);
@@ -344,7 +365,6 @@ public class BActivityThread extends IBActivityThread.Stub {
         }
 
         NativeCore.init(Build.VERSION.SDK_INT);
-        assert packageContext != null;
         IOCore.get().enableRedirect(packageContext);
 
         AppBindData bindData = new AppBindData();
@@ -431,6 +451,10 @@ public class BActivityThread extends IBActivityThread.Stub {
     public void loadXposed(Context context) {
         String vPackageName = getAppPackageName();
         String vProcessName = getAppProcessName();
+        if (Build.VERSION.SDK_INT >= 33) {
+            Slog.w(TAG, "Legacy Pine/Xposed disabled on unvalidated Android 13+");
+            return;
+        }
         if (!TextUtils.isEmpty(vPackageName) && !TextUtils.isEmpty(vProcessName) && BXposedManager.get().isXPEnable()) {
             assert vPackageName != null;
             assert vProcessName != null;
