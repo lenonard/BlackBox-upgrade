@@ -53,7 +53,9 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
             throw new IllegalStateException("System service unavailable: " + getClass().getSimpleName());
         }
         mProxyInvocation = Proxy.newProxyInstance(mBase.getClass().getClassLoader(), MethodParameterUtils.getAllInterface(mBase.getClass()), this);
-        mMethodHookMap.clear();
+        if (!onlyProxy) {
+            inject(mBase, mProxyInvocation);
+        }
         onBindMethod();
         Class<?>[] declaredClasses = this.getClass().getDeclaredClasses();
         for (Class<?> declaredClass : declaredClasses) {
@@ -66,9 +68,6 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
                     initAnnotation(declaredClass);
                 }
             }
-        }
-        if (!onlyProxy) {
-            inject(mBase, mProxyInvocation);
         }
     }
 
@@ -112,7 +111,8 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
             try {
                 return method.invoke(mBase, args);
             } catch (Throwable e) {
-                throw e.getCause();
+                Throwable cause = e.getCause();
+                throw cause == null ? e : cause;
             }
         }
 
