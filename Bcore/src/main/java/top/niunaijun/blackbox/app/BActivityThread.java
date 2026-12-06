@@ -173,7 +173,12 @@ public class BActivityThread extends IBActivityThread.Stub {
 
     public void initProcess(AppConfig appConfig) {
         synchronized (mConfigLock) {
-            if (this.mAppConfig != null && !this.mAppConfig.packageName.equals(appConfig.packageName)) {
+            if (appConfig == null) {
+                throw new IllegalArgumentException("appConfig == null");
+            }
+            if (this.mAppConfig != null && (!this.mAppConfig.packageName.equals(appConfig.packageName)
+                    || this.mAppConfig.userId != appConfig.userId
+                    || !java.util.Objects.equals(this.mAppConfig.processName, appConfig.processName))) {
                 // 该进程已被attach
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
