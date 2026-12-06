@@ -49,11 +49,11 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
     @Override
     public void injectHook() {
         mBase = getWho();
-        mProxyInvocation = Proxy.newProxyInstance(mBase.getClass().getClassLoader(), MethodParameterUtils.getAllInterface(mBase.getClass()), this);
-        if (!onlyProxy) {
-            inject(mBase, mProxyInvocation);
+        if (mBase == null) {
+            throw new IllegalStateException("System service unavailable: " + getClass().getSimpleName());
         }
-
+        mProxyInvocation = Proxy.newProxyInstance(mBase.getClass().getClassLoader(), MethodParameterUtils.getAllInterface(mBase.getClass()), this);
+        mMethodHookMap.clear();
         onBindMethod();
         Class<?>[] declaredClasses = this.getClass().getDeclaredClasses();
         for (Class<?> declaredClass : declaredClasses) {
@@ -66,6 +66,9 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
                     initAnnotation(declaredClass);
                 }
             }
+        }
+        if (!onlyProxy) {
+            inject(mBase, mProxyInvocation);
         }
     }
 
