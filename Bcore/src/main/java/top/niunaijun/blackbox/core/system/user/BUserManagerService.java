@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Properties;
 
 import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.core.system.ISystemService;
@@ -44,16 +45,12 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
     @Override
     public BUserInfo getUserInfo(int userId) {
-        synchronized (mUserLock) {
-            synchronized (mUsers) { return mUsers.get(userId); }
-        }
+        synchronized (mUsers) { return mUsers.get(userId); }
     }
 
     @Override
     public boolean exists(int userId) {
-        synchronized (mUsers) {
-            synchronized (mUsers) { return mUsers.containsKey(userId); }
-        }
+        synchronized (mUsers) { return mUsers.containsKey(userId); }
     }
 
     @Override
@@ -92,6 +89,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             BPackageManagerService.get().deleteUser(userId);
             synchronized (mUsers) {
 
+                identityFile(userId).delete();
                 mUsers.remove(userId);
                 saveUserInfoLocked();
                 FileUtils.deleteDir(BEnvironment.getUserDir(userId));
@@ -110,6 +108,67 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             saveUserInfoLocked();
         }
         return bUserInfo;
+    }
+
+    // Separate version-independent storage: do not alter the persisted BUserInfo parcel.
+    private AtomicFile identityFile(int userId) {
+        return new AtomicFile(new File(BEnvironment.getSystemDir(), "test-identity-" + userId + ".properties"));
+    }
+
+    @Override
+    public String[] getTestIdentity(int userId) {
+        synchronized (mUsers) {
+            if (userId < 0 || !mUsers.containsKey(userId)) return null;
+            try (FileInputStream in = identityFile(userId).openRead()) {
+                Properties p = new Properties();
+                p.load(in);
+                String pkg = p.getProperty("package", "");
+                String imei = p.getProperty("imei", "");
+                String serial = p.getProperty("serial", "");
+                if (!validIdentity(pkg, imei, serial)) return null;
+                return new String[] {pkg, imei, serial};
+            } catch (IOException | IllegalArgumentException e) {
+                return null;
+            }
+        }
+    }
+
+    private static boolean validIdentity(String pkg, String imei, String serial) {
+        return pkg != null && pkg.length() <= 255
+                && pkg.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+")
+                && imei != null && (imei.isEmpty() || imei.matches("[0-9]{15}"))
+                && serial != null && serial.length() <= 64
+                && (serial.isEmpty() || serial.matches("[A-Za-z0-9_-]+"))
+                && (!imei.isEmpty() || !serial.isEmpty());
+    }
+
+    @Override
+    public boolean setTestIdentity(int userId, String packageName, String imei, String serial) {
+        synchronized (mUsers) {
+            if (userId < 0 || !mUsers.containsKey(userId)) return false;
+            AtomicFile file = identityFile(userId);
+            if ("".equals(packageName) && "".equals(imei) && "".equals(serial)) {
+                file.delete();
+                return !file.getBaseFile().exists();
+            }
+            if (!validIdentity(packageName, imei, serial)) return false;
+            File parent = file.getBaseFile().getParentFile();
+            if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) return false;
+            Properties p = new Properties();
+            p.setProperty("package", packageName);
+            p.setProperty("imei", imei);
+            p.setProperty("serial", serial);
+            FileOutputStream out = null;
+            try {
+                out = file.startWrite();
+                p.store(out, "BlackBox local test identity");
+                file.finishWrite(out);
+                return true;
+            } catch (IOException e) {
+                if (out != null) file.failWrite(out);
+                return false;
+            }
+        }
     }
 
     private void saveUserInfoLocked() {
