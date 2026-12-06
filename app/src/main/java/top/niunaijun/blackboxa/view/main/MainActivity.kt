@@ -154,11 +154,13 @@ class MainActivity : LoadingActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+        menu?.add(0, TEST_IDENTITY_MENU, 0, "Hồ sơ nhận dạng thử nghiệm")
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem?): Boolean {
         when (item?.itemId) {
+            TEST_IDENTITY_MENU -> showTestIdentity()
             R.id.main_git -> {
                 val intent =
                     Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/lenonard/BlackBox-upgrade"))
@@ -186,7 +188,58 @@ class MainActivity : LoadingActivity() {
         return true
     }
 
+    private fun showTestIdentity() {
+        val user = currentUser
+        val manager = top.niunaijun.blackbox.fake.frameworks.BUserManager.get()
+        if (BlackBoxCore.get().users.none { it.id == user }) {
+            android.widget.Toast.makeText(this, "Cài một ứng dụng vào User trước.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val saved = manager.getTestIdentity(user)
+        val fields = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 16)
+        }
+        fun field(hintText: String, index: Int): android.widget.EditText =
+            android.widget.EditText(this).apply {
+                hint = hintText
+                setSingleLine(true)
+                setText(saved?.getOrNull(index) ?: "")
+                fields.addView(this)
+            }
+        val pkg = field("Package ứng dụng kiểm thử", 0)
+        val imei = field("IMEI mô phỏng (15 chữ số)", 1)
+        imei.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        val serial = field("Serial mô phỏng", 2)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Nhận dạng thử nghiệm — User $user")
+            .setMessage("Chỉ áp dụng cho package kiểm thử được chỉ định. Không đổi IMEI phần cứng. Khởi động lại ứng dụng sau khi lưu.")
+            .setView(fields)
+            .setNegativeButton("Hủy", null)
+            .setNeutralButton("Xóa hồ sơ", null)
+            .setPositiveButton("Lưu", null)
+            .create()
+        dialog.setOnShowListener {
+            fun save(packageName: String, imeiValue: String, serialValue: String) {
+                if (manager.setTestIdentity(user, packageName, imeiValue, serialValue)) {
+                    android.widget.Toast.makeText(this, "Đã lưu hồ sơ User $user", android.widget.Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                } else {
+                    android.widget.Toast.makeText(this, "Không lưu được. Kiểm tra package và định dạng.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                save(pkg.text.toString().trim(), imei.text.toString().trim(), serial.text.toString().trim())
+            }
+            dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+                save("", "", "")
+            }
+        }
+        dialog.show()
+    }
+
     companion object {
+        private const val TEST_IDENTITY_MENU = 0x42424944
         fun start(context: Context) {
             val intent = Intent(context, MainActivity::class.java)
             context.startActivity(intent)
