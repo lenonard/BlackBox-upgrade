@@ -12,4 +12,6 @@ interface IBUserManagerService {
     BUserInfo createUser(int userId);
     List<BUserInfo> getUsers();
     void deleteUser(int userId);
+    String[] getTestIdentity(int userId);
+    boolean setTestIdentity(int userId, String packageName, String imei, String serial);
 }
