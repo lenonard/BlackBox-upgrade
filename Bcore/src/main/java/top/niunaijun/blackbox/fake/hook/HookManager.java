@@ -184,7 +184,7 @@ public class HookManager {
             try {
                 Slog.d(TAG, "hook: " + value);
                 value.injectHook();
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 Log.w(TAG, "hook error: " + value.getClass().getSimpleName(), e);
             }
         }
