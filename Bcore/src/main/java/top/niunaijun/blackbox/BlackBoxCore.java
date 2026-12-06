@@ -51,7 +51,6 @@ import top.niunaijun.blackbox.fake.frameworks.BUserManager;
 import top.niunaijun.blackbox.fake.frameworks.BXposedManager;
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
-import top.niunaijun.blackbox.utils.FileUtils;
 import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
 import top.niunaijun.blackbox.utils.compat.BundleCompat;
@@ -146,10 +145,14 @@ public class BlackBoxCore extends ClientConfiguration {
             if (clientConfiguration.isEnableDaemonService()) {
                 Intent intent = new Intent();
                 intent.setClass(getContext(), DaemonService.class);
-                if (BuildCompat.isOreo()) {
-                    getContext().startForegroundService(intent);
-                } else {
-                    getContext().startService(intent);
+                try {
+                    if (BuildCompat.isOreo()) {
+                        getContext().startForegroundService(intent);
+                    } else {
+                        getContext().startService(intent);
+                    }
+                } catch (RuntimeException e) {
+                    android.util.Log.w(TAG, "Optional daemon start rejected", e);
                 }
             }
         }
