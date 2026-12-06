@@ -19,6 +19,7 @@ import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.utils.Md5Utils;
+import top.niunaijun.blackbox.core.system.user.TestIdentity;
 
 /**
  * Created by Milk on 4/2/21.
@@ -57,7 +58,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
 //                MethodParameterUtils.replaceFirstAppPkg(args);
 //                return method.invoke(who, args);
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return TestIdentity.imei();
         }
     }
 
@@ -67,7 +68,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
 //                MethodParameterUtils.replaceFirstAppPkg(args);
 //                return method.invoke(who, args);
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return TestIdentity.imei();
         }
     }
 
@@ -110,7 +111,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetDeviceIdWithFeature extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return TestIdentity.imei();
         }
     }
 
