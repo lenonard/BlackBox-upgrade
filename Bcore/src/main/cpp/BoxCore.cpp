@@ -26,36 +26,41 @@ struct {
 
 
 JNIEnv *getEnv() {
-    JNIEnv *env;
-    VMEnv.vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+    JNIEnv *env = nullptr;
+    if (VMEnv.vm == nullptr || VMEnv.vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        return nullptr;
+    }
     return env;
 }
 
 JNIEnv *ensureEnvCreated() {
     JNIEnv *env = getEnv();
     if (env == NULL) {
-        VMEnv.vm->AttachCurrentThread(&env, NULL);
+        if (VMEnv.vm == nullptr || VMEnv.vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return nullptr;
     }
     return env;
 }
 
 int BoxCore::getCallingUid(JNIEnv *env, int orig) {
-    env = ensureEnvCreated();
+    if (env == nullptr) env = ensureEnvCreated();
+    if (env == nullptr) return orig;
     return env->CallStaticIntMethod(VMEnv.NativeCoreClass, VMEnv.getCallingUidId, orig);
 }
 
 jstring BoxCore::redirectPathString(JNIEnv *env, jstring path) {
-    env = ensureEnvCreated();
+    if (env == nullptr) env = ensureEnvCreated();
+    if (env == nullptr) return nullptr;
     return (jstring) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathString, path);
 }
 
 jobject BoxCore::redirectPathFile(JNIEnv *env, jobject path) {
-    env = ensureEnvCreated();
+    if (env == nullptr) env = ensureEnvCreated();
     return env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathFile, path);
 }
 
 jlongArray BoxCore::loadEmptyDex(JNIEnv *env) {
-    env = ensureEnvCreated();
+    if (env == nullptr) env = ensureEnvCreated();
+    if (env == nullptr) return nullptr;
     return (jlongArray) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.loadEmptyDex);
 }
 
@@ -120,10 +125,9 @@ int registerNativeMethods(JNIEnv *env, const char *className,
     if (clazz == nullptr) {
         return JNI_FALSE;
     }
-    if (env->RegisterNatives(clazz, gMethods, numMethods) < 0) {
-        return JNI_FALSE;
-    }
-    return JNI_TRUE;
+    jint status = env->RegisterNatives(clazz, gMethods, numMethods);
+    env->DeleteLocalRef(clazz);
+    return status < 0 ? JNI_FALSE : JNI_TRUE;
 }
 
 int registerNatives(JNIEnv *env) {
@@ -143,6 +147,6 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     if (vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK) {
         return JNI_EVERSION;
     }
-    registerMethod(env);
+    if (!registerNatives(env)) return JNI_ERR;
     return JNI_VERSION_1_6;
 }
