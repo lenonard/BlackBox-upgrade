@@ -102,8 +102,15 @@ void init(JNIEnv *env, jobject clazz, jint api_level) {
 
 void addIORule(JNIEnv *env, jclass clazz, jstring target_path,
                jstring relocate_path) {
-    IO::addRule(env->GetStringUTFChars(target_path, JNI_FALSE),
-                env->GetStringUTFChars(relocate_path, JNI_FALSE));
+    if (!target_path || !relocate_path) return;
+    const char *target = env->GetStringUTFChars(target_path, nullptr);
+    if (!target) return;
+    const char *relocate = env->GetStringUTFChars(relocate_path, nullptr);
+    if (relocate) {
+        IO::addRule(target, relocate);
+        env->ReleaseStringUTFChars(relocate_path, relocate);
+    }
+    env->ReleaseStringUTFChars(target_path, target);
 }
 
 void enableIO(JNIEnv *env, jclass clazz) {
