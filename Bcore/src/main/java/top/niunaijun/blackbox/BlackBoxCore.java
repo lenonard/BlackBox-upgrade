@@ -154,7 +154,8 @@ public class BlackBoxCore extends ClientConfiguration {
             }
         }
         PineConfig.debug = false;
-        PineConfig.debuggable = false;
+        // Keep the original Pine runtime mode until ART compatibility is verified.
+        PineConfig.debuggable = true;
         HookManager.get().init();
     }
 
