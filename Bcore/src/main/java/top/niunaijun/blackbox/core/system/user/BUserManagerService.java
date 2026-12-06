@@ -11,6 +11,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Properties;
@@ -32,6 +33,7 @@ import top.niunaijun.blackbox.utils.FileUtils;
 public class BUserManagerService extends IBUserManagerService.Stub implements ISystemService {
     private static BUserManagerService sService = new BUserManagerService();
     public final HashMap<Integer, BUserInfo> mUsers = new HashMap<>();
+    private final HashMap<Integer, String[]> mTestIdentities = new HashMap<>();
     public final Object mUserLock = new Object();
 
     public static BUserManagerService get() {
@@ -72,7 +74,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                     bUsers.add(value);
                 }
             }
-            bUsers.sort((left, right) -> Integer.compare(left.id, right.id));
+            Collections.sort(bUsers, (left, right) -> Integer.compare(left.id, right.id));
             return bUsers;
         }
     }
@@ -90,6 +92,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             synchronized (mUsers) {
 
                 identityFile(userId).delete();
+                mTestIdentities.remove(userId);
                 mUsers.remove(userId);
                 saveUserInfoLocked();
                 FileUtils.deleteDir(BEnvironment.getUserDir(userId));
@@ -119,6 +122,10 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
     public String[] getTestIdentity(int userId) {
         synchronized (mUsers) {
             if (userId < 0 || !mUsers.containsKey(userId)) return null;
+            if (mTestIdentities.containsKey(userId)) {
+                String[] cached = mTestIdentities.get(userId);
+                return cached == null ? null : cached.clone();
+            }
             try (FileInputStream in = identityFile(userId).openRead()) {
                 Properties p = new Properties();
                 p.load(in);
@@ -126,8 +133,11 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                 String imei = p.getProperty("imei", "");
                 String serial = p.getProperty("serial", "");
                 if (!validIdentity(pkg, imei, serial)) return null;
-                return new String[] {pkg, imei, serial};
+                String[] profile = new String[] {pkg, imei, serial};
+                mTestIdentities.put(userId, profile);
+                return profile.clone();
             } catch (IOException | IllegalArgumentException e) {
+                mTestIdentities.put(userId, null);
                 return null;
             }
         }
@@ -149,7 +159,9 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             AtomicFile file = identityFile(userId);
             if ("".equals(packageName) && "".equals(imei) && "".equals(serial)) {
                 file.delete();
-                return !file.getBaseFile().exists();
+                if (file.getBaseFile().exists()) return false;
+                mTestIdentities.put(userId, null);
+                return true;
             }
             if (!validIdentity(packageName, imei, serial)) return false;
             File parent = file.getBaseFile().getParentFile();
@@ -163,6 +175,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                 out = file.startWrite();
                 p.store(out, "BlackBox local test identity");
                 file.finishWrite(out);
+                mTestIdentities.put(userId, new String[] {packageName, imei, serial});
                 return true;
             } catch (IOException e) {
                 if (out != null) file.failWrite(out);
