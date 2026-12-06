@@ -45,14 +45,14 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
     @Override
     public BUserInfo getUserInfo(int userId) {
         synchronized (mUserLock) {
-            return mUsers.get(userId);
+            synchronized (mUsers) { return mUsers.get(userId); }
         }
     }
 
     @Override
     public boolean exists(int userId) {
         synchronized (mUsers) {
-            return mUsers.get(userId) != null;
+            synchronized (mUsers) { return mUsers.containsKey(userId); }
         }
     }
 
@@ -75,6 +75,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                     bUsers.add(value);
                 }
             }
+            bUsers.sort((left, right) -> Integer.compare(left.id, right.id));
             return bUsers;
         }
     }
@@ -88,8 +89,8 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
     @Override
     public void deleteUser(int userId) throws RemoteException {
         synchronized (mUserLock) {
+            BPackageManagerService.get().deleteUser(userId);
             synchronized (mUsers) {
-                BPackageManagerService.get().deleteUser(userId);
 
                 mUsers.remove(userId);
                 saveUserInfoLocked();
@@ -103,8 +104,9 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         BUserInfo bUserInfo = new BUserInfo();
         bUserInfo.id = userId;
         bUserInfo.status = BUserStatus.ENABLE;
-        mUsers.put(userId, bUserInfo);
+        bUserInfo.createTime = System.currentTimeMillis();
         synchronized (mUsers) {
+            mUsers.put(userId, bUserInfo);
             saveUserInfoLocked();
         }
         return bUserInfo;
