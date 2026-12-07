@@ -51,25 +51,32 @@ Hai liên kết đầu là nguồn tham khảo lịch sử, không phải bản 
 
 Cấu hình hiện tại của Bcore khai báo ABI `armeabi-v7a`, `arm64-v8a` và `x86`; các biến thể demo chỉ khai báo ARM. Việc khai báo ABI không đồng nghĩa với việc đã xác minh khả năng chạy trên kiến trúc đó.
 
-## Biên dịch
+## Biên dịch trên Windows
 
-Cấu hình build hiện tại sử dụng Gradle Wrapper 6.5, Android Gradle Plugin 4.0.1 và Kotlin 1.4.31. Dự án có mã native và sử dụng NDK/CMake, vì vậy cần chuẩn bị Android SDK, JDK và các công cụ native tương thích với toolchain cũ.
+Nhánh nâng cấp sử dụng Gradle 8.9, AGP 8.7.2 và Kotlin 2.1.21. Khuyến nghị Gradle JDK 17; JDK 21 cũng được Gradle 8.9 hỗ trợ. Java/Kotlin vẫn sinh bytecode 1.8, Kotlin language/API 1.9. Không tự động nâng AGP hoặc Gradle khi Android Studio đề nghị.
 
-```bash
-git clone https://github.com/lenonard/BlackBox-upgrade.git
+Trong Android Studio > SDK Manager, cài:
+- Android SDK Platform 30.
+- Android SDK Build-Tools 34.0.0.
+- Android SDK Platform-Tools.
+- NDK (Side by side) 21.4.7075529.
+- CMake 3.10.2 (SDK package 3.10.2.4988404).
+
+Trong Settings > Build, Execution, Deployment > Build Tools > Gradle, chọn Gradle Wrapper và JDK 17 (hoặc 21). Mở thư mục chứa settings.gradle; Android Studio sẽ tạo local.properties theo đường dẫn SDK của máy.
+
+```powershell
+git clone -b upgrade/android-11-16-foundation https://github.com/lenonard/BlackBox-upgrade.git
 cd BlackBox-upgrade
+.\gradlew.bat --version
+.\gradlew.bat help --stacktrace
+.\build-local.bat 64
 ```
 
-Mở dự án bằng Android Studio với môi trường tương thích, hoặc thử Gradle Wrapper:
+Chạy `.\build-local.bat 32` để build ARM32, hoặc `.\build-local.bat both` để build cả hai. APK debug nằm trong `app/build/outputs/apk/`. Khi dùng terminal, JAVA_HOME phải trỏ đến JDK 17 hoặc 21; thiết lập Gradle JDK trong Android Studio không tự thay đổi JAVA_HOME của terminal.
 
-```bash
-./gradlew :app:assembleBlackBox32Debug
-./gradlew :app:assembleBlackBox64Debug
-```
+Nếu đang dùng bản clone cũ, nên lấy bản clone sạch hoặc cập nhật nhánh rồi đóng IDE và xóa cache .gradle của riêng dự án nếu cần (không xóa cache Gradle toàn hệ thống). Dùng Gradle Wrapper thay vì lệnh gradle cài sẵn. Các phiên bản SDK, NDK và CMake được cố định để hạn chế sai khác giữa máy. Không commit local.properties hay khóa ký.
 
-Trên Windows, sử dụng `gradlew.bat` thay cho `./gradlew`.
-
-Các lệnh trên tương ứng với cấu hình biến thể hiện tại; khả năng build thành công chưa được xác nhận. Một số kho và thư viện phụ thuộc cũ có thể cần khôi phục hoặc thay thế.
+Workflow GitHub Actions build APK đã được gỡ khỏi nhánh này theo yêu cầu chuyển sang build local. Build trước đó đã thành công với toolchain cũ, nhưng cấu hình mới chưa được biên dịch hoặc kiểm thử trên Windows. Đây là migration build, không chứng minh APK chạy trên Android 11–16.
 
 ## Hướng dẫn sử dụng API
 
