@@ -119,7 +119,7 @@ void JniHook::HookJniFun(JNIEnv *env, jobject java_method, void *new_fun,
 void
 JniHook::HookJniFun(JNIEnv *env, const char *class_name, const char *method_name, const char *sign,
                     void *new_fun, void **orig_fun, bool is_static) {
-    if (HookEnv.art_method_native_offset == 0) {
+    if (HookEnv.art_method_native_offset == 0 || HookEnv.art_method_flags_offset == 0) {
         return;
     }
     jclass clazz = env->FindClass(class_name);
@@ -144,7 +144,7 @@ JniHook::HookJniFun(JNIEnv *env, const char *class_name, const char *method_name
     };
 
     auto artMethod = reinterpret_cast<uintptr_t *>(GetArtMethod(env, clazz, method));
-    if (!CheckFlags(artMethod)) {
+    if (!artMethod || env->ExceptionCheck() || !CheckFlags(artMethod)) {
         ALOGE("check flags error. class：%s, method：%s", class_name, method_name);
         return;
     }
@@ -216,15 +216,31 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
                                                                         true));
     void *nativeOffsetField2 = GetFieldMethod(env, env->ToReflectedField(clazz, nativeOffsetField2Id,
                                                                          true));
+    if (env->ExceptionCheck()) return;
+    if (!nativeOffsetField || !nativeOffsetField2 ||
+        reinterpret_cast<uintptr_t>(nativeOffsetField2) <= reinterpret_cast<uintptr_t>(nativeOffsetField) ||
+        reinterpret_cast<uintptr_t>(nativeOffsetField2) - reinterpret_cast<uintptr_t>(nativeOffsetField) > 256) {
+        jclass error = env->FindClass("java/lang/UnsupportedOperationException");
+        if (error) env->ThrowNew(error, "Unrecognized ART field layout");
+        return;
+    }
     HookEnv.art_field_size = (size_t) nativeOffsetField2 - (size_t) nativeOffsetField;
 
     void *nativeOffset = GetArtMethod(env, clazz, nativeOffsetId);
     void *nativeOffset2 = GetArtMethod(env, clazz, nativeOffset2Id);
+    if (env->ExceptionCheck()) return;
+    if (!nativeOffset || !nativeOffset2 ||
+        reinterpret_cast<uintptr_t>(nativeOffset2) <= reinterpret_cast<uintptr_t>(nativeOffset) ||
+        reinterpret_cast<uintptr_t>(nativeOffset2) - reinterpret_cast<uintptr_t>(nativeOffset) > 256) {
+        jclass error = env->FindClass("java/lang/UnsupportedOperationException");
+        if (error) env->ThrowNew(error, "Unrecognized ART method layout");
+        return;
+    }
     HookEnv.art_method_size = (size_t) nativeOffset2 - (size_t) nativeOffset;
 
     // calc native offset
     auto artMethod = reinterpret_cast<uintptr_t *>(nativeOffset);
-    for (int i = 0; i < HookEnv.art_method_size; ++i) {
+    for (int i = 0; i < HookEnv.art_method_size / sizeof(uintptr_t); ++i) {
         if (reinterpret_cast<void *>(artMethod[i]) == native_offset) {
             HookEnv.art_method_native_offset = i;
             break;
@@ -257,7 +273,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
         flags = flags | kAccPublicApi;
     }
     char *fieldStart = reinterpret_cast<char *>(nativeOffsetField);
-    for (int i = 1; i < HookEnv.art_field_size; ++i) {
+    for (int i = 1; i < HookEnv.art_field_size / sizeof(int32_t); ++i) {
         auto value = *(int32_t *) (fieldStart + i * sizeof(int32_t));
         if (value == flags) {
             HookEnv.art_field_flags_offset = i * sizeof(int32_t);
@@ -265,7 +281,17 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
         }
     }
 
-    HookEnv.method_utils_class = env->FindClass("top/niunaijun/jnihook/MethodUtils");
+    if (HookEnv.art_method_native_offset == 0 || HookEnv.art_method_flags_offset == 0 ||
+        HookEnv.art_field_flags_offset == 0) {
+        jclass error = env->FindClass("java/lang/UnsupportedOperationException");
+        if (error) env->ThrowNew(error, "Legacy ART layout not recognized");
+        return;
+    }
+    jclass methodUtils = env->FindClass("top/niunaijun/jnihook/MethodUtils");
+    if (!methodUtils) return;
+    HookEnv.method_utils_class = reinterpret_cast<jclass>(env->NewGlobalRef(methodUtils));
+    env->DeleteLocalRef(methodUtils);
+    if (!HookEnv.method_utils_class) return;
     HookEnv.get_method_desc_id = env->GetStaticMethodID(HookEnv.method_utils_class, "getDesc",
                                                         "(Ljava/lang/reflect/Method;)Ljava/lang/String;");
     HookEnv.get_method_declaring_class_id = env->GetStaticMethodID(HookEnv.method_utils_class,

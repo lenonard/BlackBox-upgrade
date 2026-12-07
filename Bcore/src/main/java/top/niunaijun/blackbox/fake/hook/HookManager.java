@@ -2,7 +2,7 @@ package top.niunaijun.blackbox.fake.hook;
 
 import android.util.Log;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import top.niunaijun.blackbox.BlackBoxCore;
@@ -67,7 +67,7 @@ public class HookManager {
 
     private static final HookManager sHookManager = new HookManager();
 
-    private final Map<Class<?>, IInjectHook> mInjectors = new HashMap<>();
+    private final Map<Class<?>, IInjectHook> mInjectors = new LinkedHashMap<>();
 
     public static HookManager get() {
         return sHookManager;
@@ -184,8 +184,8 @@ public class HookManager {
             try {
                 Slog.d(TAG, "hook: " + value);
                 value.injectHook();
-            } catch (Exception e) {
-                Slog.d(TAG, "hook error: " + value);
+            } catch (Exception | LinkageError e) {
+                Log.w(TAG, "hook error: " + value.getClass().getSimpleName(), e);
             }
         }
     }

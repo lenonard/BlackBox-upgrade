@@ -70,7 +70,7 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
     @Override
     public boolean isBadEnv() {
         Handler.Callback hCallback = getHCallback();
-        return hCallback != null && hCallback != this;
+        return hCallback != this;
     }
 
     @Override
@@ -107,10 +107,12 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
     }
 
     private Object getLaunchActivityItem(Object clientTransaction) {
+        if (clientTransaction == null) return null;
         List<Object> mActivityCallbacks = BRClientTransaction.get(clientTransaction).mActivityCallbacks();
+        if (mActivityCallbacks == null || BRLaunchActivityItem.getRealClass() == null) return null;
 
         for (Object obj : mActivityCallbacks) {
-            if (BRLaunchActivityItem.getRealClass().getName().equals(obj.getClass().getCanonicalName())) {
+            if (obj != null && BRLaunchActivityItem.getRealClass().isInstance(obj)) {
                 return obj;
             }
         }

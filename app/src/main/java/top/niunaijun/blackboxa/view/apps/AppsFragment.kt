@@ -37,7 +37,8 @@ import kotlin.math.abs
  */
 class AppsFragment : Fragment() {
 
-    var userID: Int = 0
+    val userID: Int
+        get() = requireArguments().getInt("userID", 0)
 
     private lateinit var viewModel: AppsViewModel
 
@@ -52,7 +53,6 @@ class AppsFragment : Fragment() {
         super.onCreate(savedInstanceState)
         viewModel =
             ViewModelProvider(this, InjectionUtil.getAppsFactory()).get(AppsViewModel::class.java)
-        userID = requireArguments().getInt("userID", 0)
     }
 
     override fun onCreateView(

@@ -37,8 +37,6 @@ public class DaemonService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Intent innerIntent = new Intent(this, DaemonInnerService.class);
-        startService(innerIntent);
         if (BuildCompat.isOreo()) {
             showNotification();
         }
@@ -53,7 +51,11 @@ public class DaemonService extends Service {
 
     private void showNotification() {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(getApplicationContext(), getPackageName() + ".blackbox_core")
-                .setPriority(NotificationCompat.PRIORITY_MAX);
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("BlackBox")
+                .setContentText("Android virtualization service")
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW);
         startForeground(NOTIFY_ID, builder.build());
     }
 

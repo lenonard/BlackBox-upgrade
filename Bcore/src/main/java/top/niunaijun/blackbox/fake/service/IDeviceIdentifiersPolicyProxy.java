@@ -9,7 +9,7 @@ import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
-import top.niunaijun.blackbox.utils.Md5Utils;
+import top.niunaijun.blackbox.core.system.user.TestIdentity;
 
 /**
  * Created by Milk on 4/3/21.
@@ -46,7 +46,7 @@ public class IDeviceIdentifiersPolicyProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
 //                args[0] = BlackBoxCore.getHostPkg();
 //                return method.invoke(who, args);
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return TestIdentity.serial();
         }
     }
 }

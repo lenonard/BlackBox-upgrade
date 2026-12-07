@@ -99,15 +99,9 @@ public final class Pine {
         int sdkLevel = PineConfig.sdkLevel;
         if (sdkLevel < Build.VERSION_CODES.KITKAT)
             throw new RuntimeException("Unsupported android sdk level " + sdkLevel);
-        else if (sdkLevel > Build.VERSION_CODES.R) {
-            Log.w(TAG, "Android version too high, not tested now...");
-            if (sdkLevel >= 32 && isAtLeastPreReleaseCodename("Tiramisu")) {
-                // Android 13 (Tiramisu) Preview
-                sdkLevel = 32 + 1;
-            } else if (sdkLevel == 31 && isAtLeastPreReleaseCodename("Sv2")) {
-                // Android 12.1 (SL) Preview
-                sdkLevel = 32;
-            }
+        else if (Build.VERSION.SDK_INT >= 33 || sdkLevel >= 33) {
+            throw new UnsupportedOperationException(
+                    "Bundled legacy Pine is not validated on Android 13+ (API " + sdkLevel + ")");
         }
 
         String vmVersion = System.getProperty("java.vm.version");

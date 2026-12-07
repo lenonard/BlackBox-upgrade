@@ -4,44 +4,40 @@
 
 #include "IO.h"
 #include "Log.h"
+#include <cstring>
+#include <cstdlib>
+#include <mutex>
 
 jmethodID getAbsolutePathMethodId;
 
 list<IO::RelocateInfo> relocate_rule;
+static std::mutex relocate_mutex;
 
 char *replace(const char *str, const char *src, const char *dst) {
-    const char *pos = str;
-    int count = 0;
-    while ((pos = strstr(pos, src))) {
-        count++;
-        pos += strlen(src);
+    if (!str || !src || !dst || !*src) return nullptr;
+    std::string result(str);
+    const size_t src_len = strlen(src);
+    const size_t dst_len = strlen(dst);
+    size_t pos = 0;
+    while ((pos = result.find(src, pos)) != std::string::npos) {
+        result.replace(pos, src_len, dst);
+        pos += dst_len;
     }
-
-    size_t result_len = strlen(str) + (strlen(dst) - strlen(src)) * count + 1;
-    char *result = (char *) malloc(result_len);
-    memset(result, 0, strlen(result));
-
-    const char *left = str;
-    const char *right = nullptr;
-
-    while ((right = strstr(left, src))) {
-        strncat(result, left, right - left);
-        strcat(result, dst);
-        right += strlen(src);
-        left = right;
-    }
-    strcat(result, left);
-    return result;
+    char *buffer = static_cast<char *>(malloc(result.size() + 1));
+    if (buffer) memcpy(buffer, result.c_str(), result.size() + 1);
+    return buffer;
 }
 
 const char *IO::redirectPath(const char *__path) {
+    if (!__path) return nullptr;
+    std::lock_guard<std::mutex> guard(relocate_mutex);
     list<IO::RelocateInfo>::iterator iterator;
     for (iterator = relocate_rule.begin(); iterator != relocate_rule.end(); ++iterator) {
-        IO::RelocateInfo info = *iterator;
-        if (strstr(__path, info.targetPath) && !strstr(__path, "/blackbox/")) {
-            char *ret = replace(__path, info.targetPath, info.relocatePath);
+        const IO::RelocateInfo &info = *iterator;
+        if (strstr(__path, info.targetPath.c_str()) && !strstr(__path, "/blackbox/")) {
+            char *ret = replace(__path, info.targetPath.c_str(), info.relocatePath.c_str());
             // ALOGD("redirectPath %s  => %s", __path, ret);
-            return ret;
+            return ret ? ret : __path;
         }
     }
     return __path;
@@ -66,6 +62,8 @@ jobject IO::redirectPath(JNIEnv *env, jobject path) {
 }
 
 void IO::addRule(const char *targetPath, const char *relocatePath) {
+    if (!targetPath || !*targetPath || !relocatePath) return;
+    std::lock_guard<std::mutex> guard(relocate_mutex);
     IO::RelocateInfo info{};
     info.targetPath = targetPath;
     info.relocatePath = relocatePath;
