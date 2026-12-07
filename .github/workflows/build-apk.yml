@@ -102,3 +102,57 @@ jobs:
           path: build-log.txt
           if-no-files-found: ignore
           retention-days: 7
+
+  install-test:
+    name: Install ARM64 APK on Android 15
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: BlackBox-upgrade-debug-APKs
+          path: apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install APK on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -eu
+            apk=$(find apks -type f -name '*BlackBox64*debug.apk' -print -quit)
+            test -n "$apk"
+            adb shell getprop ro.build.version.sdk | tee install-report.txt
+            adb shell getprop ro.product.cpu.abilist | tee -a install-report.txt
+            adb shell getconf PAGE_SIZE | tee -a install-report.txt
+            sha256sum "$apk" | tee -a install-report.txt
+            adb logcat -c
+            status=0
+            adb install --no-streaming "$apk" > install-result.txt 2>&1 || status=$?
+            cat install-result.txt | tee -a install-report.txt
+            adb logcat -d -v threadtime > install-logcat.txt
+            if [ "$status" -ne 0 ]; then exit "$status"; fi
+            adb shell pm path top.niunaijun.blackboxa64 | tee -a install-report.txt
+            grep -q '^package:' install-report.txt
+
+      - name: Upload installation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackBox-install-test
+          path: |
+            install-report.txt
+            install-result.txt
+            install-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 14
