@@ -1,8 +1,16 @@
 apply plugin: 'com.android.library'
 
 android {
+    namespace "top.canyie.pine"
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    ndkVersion rootProject.ext.ndkVersion
 
     defaultConfig {
         minSdkVersion 19
@@ -34,6 +42,7 @@ android {
     externalNativeBuild {
         cmake {
             path "src/main/cpp/CMakeLists.txt"
+            version rootProject.ext.cmakeVersion
         }
     }
 
