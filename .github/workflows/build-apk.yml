@@ -57,6 +57,25 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon :app:assembleBlackBox32Debug :app:assembleBlackBox64Debug --stacktrace --console=plain 2>&1 | tee build-log.txt
 
+      - name: Validate APK signatures and packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/30.0.3"
+          shopt -s globstar nullglob
+          apks=(app/build/outputs/apk/**/*.apk)
+          test "${#apks[@]}" -eq 2
+          {
+            for apk in "${apks[@]}"; do
+              echo "===== $apk ====="
+              sha256sum "$apk"
+              unzip -tq "$apk"
+              "$tools/apksigner" verify --verbose --print-certs "$apk"
+              "$tools/zipalign" -c -v 4 "$apk"
+              "$tools/aapt" dump badging "$apk"
+            done
+          } 2>&1 | tee apk-validation.txt
+
       - name: Upload APKs
         if: success()
         uses: actions/upload-artifact@v4
@@ -64,6 +83,15 @@ jobs:
           name: BlackBox-upgrade-debug-APKs
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackBox-APK-validation
+          path: apk-validation.txt
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload build log
