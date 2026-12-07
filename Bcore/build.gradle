@@ -1,8 +1,15 @@
 apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 28
-    buildToolsVersion "28.0.2"
+    namespace "top.niunaijun.blackbox"
+    compileSdkVersion rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+
+    ndkVersion rootProject.ext.ndkVersion
+
+    buildFeatures {
+        aidl true
+    }
 
     defaultConfig {
         minSdkVersion 21
@@ -26,20 +33,12 @@ android {
     externalNativeBuild {
         cmake {
             path file('./src/main/cpp/CMakeLists.txt')
+            version rootProject.ext.cmakeVersion
         }
-    }
-    dexOptions {
-        preDexLibraries false
-        maxProcessCount 8
-        javaMaxHeapSize "4g"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
-    }
-    aaptOptions {
-        cruncherEnabled = false
-        useNewCruncher = false
     }
     testOptions {
         unitTests.returnDefaultValues = true
